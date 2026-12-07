@@ -1,0 +1,93 @@
+{
+  "n_chunks": 48,
+  "n_questions": 35,
+  "min_score": 0.1,
+  "variants": {
+    "word TF-IDF only": {
+      "hit@1": 0.839,
+      "hit@3": 0.935,
+      "mrr": 0.887,
+      "by_type_hit@3": {
+        "direct": 1.0,
+        "paraphrase": 0.714
+      },
+      "abstain_auc": 1.0,
+      "score_margin": 0.116,
+      "suggested_min_score": 0.058,
+      "abstain_correct": "4/4",
+      "abstain_wrong": "0/31",
+      "failures": [
+        {
+          "id": 25,
+          "question": "How many vacation days do I have each year?",
+          "got": "annual_leave.en"
+        },
+        {
+          "id": 29,
+          "question": "هل أحتاج شهادة من الطبيب إذا مرضت؟",
+          "got": "remote_work.ar"
+        }
+      ]
+    },
+    "char n-grams only": {
+      "hit@1": 0.968,
+      "hit@3": 1.0,
+      "mrr": 0.984,
+      "by_type_hit@3": {
+        "direct": 1.0,
+        "paraphrase": 1.0
+      },
+      "abstain_auc": 1.0,
+      "score_margin": 0.008,
+      "suggested_min_score": 0.148,
+      "abstain_correct": "2/4",
+      "abstain_wrong": "0/31",
+      "failures": []
+    },
+    "hybrid, no Arabic normalisation": {
+      "hit@1": 0.871,
+      "hit@3": 1.0,
+      "mrr": 0.935,
+      "by_type_hit@3": {
+        "direct": 1.0,
+        "paraphrase": 1.0
+      },
+      "abstain_auc": 1.0,
+      "score_margin": 0.048,
+      "suggested_min_score": 0.099,
+      "abstain_correct": "4/4",
+      "abstain_wrong": "0/31",
+      "failures": []
+    },
+    "hybrid, no stopword removal": {
+      "hit@1": 0.968,
+      "hit@3": 1.0,
+      "mrr": 0.978,
+      "by_type_hit@3": {
+        "direct": 1.0,
+        "paraphrase": 1.0
+      },
+      "abstain_auc": 0.984,
+      "score_margin": -0.052,
+      "suggested_min_score": null,
+      "abstain_correct": "2/4",
+      "abstain_wrong": "0/31",
+      "failures": []
+    },
+    "hybrid + normalisation + stopwords (default)": {
+      "hit@1": 0.903,
+      "hit@3": 1.0,
+      "mrr": 0.952,
+      "by_type_hit@3": {
+        "direct": 1.0,
+        "paraphrase": 1.0
+      },
+      "abstain_auc": 1.0,
+      "score_margin": 0.049,
+      "suggested_min_score": 0.096,
+      "abstain_correct": "4/4",
+      "abstain_wrong": "0/31",
+      "failures": []
+    }
+  }
+}

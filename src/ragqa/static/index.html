@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Document Q&amp;A</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --blue:#257de0; --ink:#191919; --muted:#666; --line:#dcdcdc; --soft:#f6f8fb; --ok:#e6f1fd; --okink:#1457a8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic","Noto Sans",Arial,sans-serif; color:var(--ink); background:#fff; }
+  main { max-width:760px; margin:0 auto; padding:40px 20px 64px; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 24px; font-size:14px; }
+  form { display:flex; gap:10px; }
+  input[type=text] { flex:1; font:inherit; padding:12px 14px; border:1.5px solid var(--line); border-radius:10px; min-width:0; }
+  input[type=text]:focus { outline:none; border-color:var(--blue); }
+  button { font:inherit; font-weight:600; color:#fff; background:var(--blue); border:0; border-radius:10px; padding:0 22px; cursor:pointer; }
+  button:disabled { opacity:.6; cursor:wait; }
+  .examples { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 0; }
+  .chip { font-size:13px; font-weight:400; color:var(--ink); background:var(--soft); border:1px solid var(--line); border-radius:99px; padding:4px 12px; }
+  .chip:hover { border-color:var(--blue); }
+  #result { margin-top:28px; }
+  .card { border:1.5px solid var(--line); border-radius:12px; padding:20px 22px; }
+  .badge { display:inline-block; font-size:11px; font-weight:700; letter-spacing:.04em; padding:3px 10px; border-radius:99px; background:var(--ok); color:var(--okink); margin-bottom:10px; }
+  .badge.abstain { background:#f1f1f1; color:#444; }
+  .answer { font-size:18px; line-height:1.75; margin:0 0 6px; white-space:pre-wrap; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:24px 0 8px; }
+  details { border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin-bottom:8px; }
+  summary { cursor:pointer; display:flex; justify-content:space-between; gap:12px; font-size:14px; }
+  summary .src { font-weight:600; color:var(--blue); }
+  summary .score { color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  details p { margin:10px 0 2px; font-size:15px; white-space:pre-wrap; }
+  .err { color:#a12; }
+  footer { margin-top:36px; font-size:12px; color:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Document Q&amp;A</h1>
+  <p class="sub">Ask in Arabic or English. Answers come from the indexed documents, with their sources.</p>
+
+  <form id="form">
+    <input id="q" type="text" dir="auto" autocomplete="off" maxlength="1000" placeholder="Ask a question..." aria-label="Question" required>
+    <button id="go" type="submit">Ask</button>
+  </form>
+  <div class="examples" id="examples"></div>
+
+  <section id="result" aria-live="polite"></section>
+  <footer id="status">Loading...</footer>
+</main>
+
+<script>
+const EXAMPLES = [
+  "How long should a password be?",
+  "ينفع أشتغل من البيت كام يوم في الأسبوع؟",
+  "كم مدة فترة الاختبار؟",
+  "What is the capital of France?"
+];
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => {
+  const n = Object.assign(document.createElement(tag), props);
+  kids.forEach((k) => n.append(k));
+  return n;
+};
+
+EXAMPLES.forEach((text) => {
+  const b = el("button", { type: "button", className: "chip", textContent: text });
+  b.dir = "auto";
+  b.addEventListener("click", () => { $("q").value = text; ask(text); });
+  $("examples").append(b);
+});
+
+async function ask(question) {
+  const go = $("go");
+  go.disabled = true;
+  try {
+    const res = await fetch("/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question, top_k: 3 })
+    });
+    if (!res.ok) throw new Error(res.status === 422 ? "Please enter a question of at least 2 characters." : "Server error " + res.status);
+    render(await res.json());
+  } catch (e) {
+    $("result").replaceChildren(el("p", { className: "err", textContent: e.message }));
+  } finally {
+    go.disabled = false;
+  }
+}
+
+function render(data) {
+  const abstained = data.mode === "abstain";
+  const label = { llm: "ANSWERED BY CLAUDE", extractive: "BEST MATCHING PASSAGE", abstain: "NOT IN THE DOCUMENTS" }[data.mode] || data.mode;
+  const answer = el("p", { className: "answer", textContent: data.answer });
+  answer.dir = "auto";
+  const card = el("div", { className: "card" }, el("span", { className: "badge" + (abstained ? " abstain" : ""), textContent: label }), answer);
+  const nodes = [card];
+  if (data.sources.length) {
+    nodes.push(el("h2", { textContent: "Sources" }));
+    data.sources.forEach((s) => {
+      const text = el("p", { textContent: s.text });
+      text.dir = "auto";
+      const head = el("summary", {}, el("span", {}, el("span", { className: "src", textContent: s.source }), " · " + s.heading), el("span", { className: "score", textContent: "score " + s.score.toFixed(3) }));
+      nodes.push(el("details", {}, head, text));
+    });
+  }
+  $("result").replaceChildren(...nodes);
+}
+
+$("form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const q = $("q").value.trim();
+  if (q.length >= 2) ask(q);
+});
+
+fetch("/health").then((r) => r.json()).then((h) => {
+  $("status").textContent = h.chunks + " passages indexed · answers: " + (h.llm_enabled ? "Claude" : "extractive (no LLM key set)");
+}).catch(() => { $("status").textContent = "Service not reachable"; });
+
+const preset = new URLSearchParams(location.search).get("q");
+if (preset) { $("q").value = preset; ask(preset); }
+</script>
+</body>
+</html>
